@@ -43,6 +43,19 @@ python -m MarkovRandomFields.denoising
 
 The results are saved in `MarkovRandomFields/results/`.
 
+## Method 2: Maximum Likelihood Estimation (MLE)
+
+Method 2 treats image denoising as a statistical estimation problem. It uses noise-specific likelihood models to estimate clean pixel intensities from local neighborhoods. Noise parameters are estimated using calibration image pairs, and the resulting estimators are applied to the test images.
+
+From the project root:
+```bash
+python -m pip install numpy pandas opencv-python scipy scikit-image kagglehub
+python -c 'import kagglehub; print(kagglehub.dataset_download("goutham1208/multi-noises-for-image-denoising"))'
+python mle_implementation.py
+```
+
+The results are saved in dataset/mle_results_280_20_seed42/: estimated_parameters.csv contains estimated noise parameters, per_image_metrics.csv contains test metrics, summary_metrics.csv contains aggregate results, split_manifest.csv records the calibration/test split, and reconstructions/ contains the denoised test images.
+
 ## Method 3: Haar + BayesShrink
 
 Method 3 uses Haar wavelets with BayesShrink soft thresholding. It selects a decomposition level separately for each noise type using the 270 calibration pairs, then reports results on the 30 held-out test pairs.
