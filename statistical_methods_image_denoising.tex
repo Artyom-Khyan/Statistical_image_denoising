@@ -427,7 +427,7 @@ $[0,255]$.
 \subsection{Experiment and results}
 
 We evaluate the reconstruction quality using MSE, PSNR, and SSIM.
-The average results over the 20 test images for each noise category
+The average results over the 30 test images for each noise category
 are presented in Table~\ref{tab:mle_results}.
 
 \begin{table}[htbp]
@@ -447,65 +447,64 @@ are presented in Table~\ref{tab:mle_results}.
 & Noisy & Denoised \\
 \hline
 Gaussian
-& 297.68 & 129.69
-& 23.41 & 27.45
-& 0.4064 & 0.6578 \\
+& 300.10 & 139.34
+& 23.37 & 27.23
+& 0.4318 & 0.6690 \\
 
 JPEG
-& 62.43 & 129.70
-& 31.18 & 28.99
-& 0.9013 & 0.8648 \\
+& 61.78 & 122.12
+& 31.40 & 29.43
+& 0.8982 & 0.8663 \\
 
 Multiplicative
-& 1832.90 & 670.51
-& 15.77 & 20.45
-& 0.2683 & 0.4848 \\
+& 1711.86 & 609.88
+& 16.05 & 20.88
+& 0.2745 & 0.4953 \\
 
 Poisson
-& 60.28 & 58.83
-& 30.66 & 32.02
-& 0.7484 & 0.8789 \\
+& 61.50 & 71.24
+& 30.51 & 31.60
+& 0.7477 & 0.8699 \\
 
 Quantization
-& 294.92 & 143.20
-& 23.46 & 27.48
-& 0.7895 & 0.8119 \\
+& 291.69 & 137.53
+& 23.52 & 27.62
+& 0.7863 & 0.8076 \\
 
 Salt-and-pepper
-& 1805.24 & 916.65
-& 15.93 & 19.99
-& 0.3919 & 0.6657 \\
+& 1810.36 & 920.05
+& 15.87 & 19.69
+& 0.3750 & 0.6726 \\
 
 Speckle
-& 93.94 & 113.34
-& 28.74 & 29.20
-& 0.7255 & 0.8163 \\
+& 91.83 & 92.87
+& 28.82 & 30.22
+& 0.7093 & 0.8287 \\
 \hline
 \end{tabular}
 \end{table}
 
 The results indicate that the effectiveness of the method depends
-on the noise category. Gaussian, multiplicative, Poisson,
-quantization, and salt-and-pepper noise show improvements across
-all three metrics. The largest PSNR improvement is obtained for
-multiplicative noise, with an increase of approximately 4.68 dB.
+on the noise category. Gaussian, multiplicative, quantization,
+and salt-and-pepper noise show improvements across all three
+metrics. The largest PSNR improvement is obtained for
+multiplicative noise, with an increase of approximately 4.83 dB.
 
 For JPEG noise, all three metrics indicate degraded reconstruction
 quality. This is consistent with the limitations of the additive
-Gaussian approximation, which does not adequately represent the
-structured artifacts introduced by JPEG compression.
+Gaussian approximation, which does not adequately represent
+the structured artifacts introduced by JPEG compression.
 
-For speckle noise, PSNR and SSIM improve, while average MSE
-increases. This difference results from averaging the individual
-image metrics: the average PSNR is not equivalent to the PSNR
-calculated from the average MSE.
+For Poisson and speckle noise, PSNR and SSIM improve, while
+average MSE increases slightly. This difference results from
+averaging the individual image metrics: the average PSNR is not
+equivalent to the PSNR calculated from the average MSE.
 
 Overall, the results demonstrate that local maximum-likelihood
 estimators can provide effective denoising for several noise
-categories. However, their performance depends strongly on the
-adequacy of the assumed statistical model and the corresponding
+categories. However, their performance depends strongly on
+the adequacy of the assumed statistical model and the corresponding
 reconstruction procedure.
-```
 
 
 \section{Wavelet denoising with BayesShrink}
