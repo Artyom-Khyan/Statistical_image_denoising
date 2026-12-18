@@ -148,11 +148,11 @@ The quadratic penalty grows rapidly for large differences, which removes noise b
 L-BFGS-B iteratively updates the full image estimate using the objective and its analytic gradient, while enforcing the pixel bounds $0\leq x_i\leq1$. It uses limited memory to approximate the curvature information needed by a quasi-Newton method, which is more practical than storing a dense Hessian for thousands of pixels. The optimization starts from the noisy image and stops when the objective/gradient convergence rule is met or the iteration limit is reached. The result is a local numerical MAP solution; for nonconvex likelihoods, convergence alone does not guarantee a global optimum.
 
 \subsection{Experiment and results}
-The MRF experiment compares the noisy input to the MAP reconstruction for each available noise type. Noise parameters are estimated from 270 calibration image pairs. The held-out evaluation set contains 30 images selected by the shared seed-42 split. We examine quadratic and absolute-value priors at several regularization strengths. Table~\ref{tab:artyom-results} reports mean scores over the 30 held-out images. For each noise type, the table shows the matched-likelihood grid setting with the highest mean PSNR. Since this setting is selected using the same 30 images used to report its score, the selected MAP scores are exploratory; prior and regularization strength should be selected using calibration data for an unbiased test estimate.
+Noise parameters and prior/regularization settings were determined using the 270 calibration image pairs. For each noise type, we selected the matched-likelihood prior and $\lambda$ with the highest mean calibration PSNR. We then evaluated those fixed settings on the 30 held-out pairs from the shared seed-42 split. Table~\ref{tab:artyom-results} reports the mean test scores.
 
 \begin{table}[ht]
 \centering
-\caption{Mean MRF results across 30 held-out images using L-BFGS-B.}
+\caption{MRF results on 30 held-out images after selecting settings on 270 calibration images.}
 \label{tab:artyom-results}
 \small
 \begin{tabular}{llll}
@@ -162,7 +162,7 @@ Noise type & Noisy MSE / PSNR / SSIM & MRF MSE / PSNR / SSIM & Prior and $\lambd
 Gaussian & 0.00412 / 23.87 / 0.507 & 0.00124 / 30.28 / 0.865 & Absolute, $\lambda=1.0$ \\
 Salt-and-pepper & 0.01586 / 18.05 / 0.412 & 0.00802 / 25.18 / 0.728 & Quadratic, $\lambda=10.0$ \\
 Speckle & 0.00122 / 30.27 / 0.757 & 0.00052 / 33.84 / 0.935 & Absolute, $\lambda=1.0$ \\
-Quantization & 0.00451 / 23.71 / 0.862 & 0.00233 / 27.18 / 0.858 & Quadratic, $\lambda=1.0$ \\
+Quantization & 0.00451 / 23.71 / 0.862 & 0.00225 / 27.11 / 0.862 & Quadratic, $\lambda=0.1$ \\
 Multiplicative & 0.02268 / 17.51 / 0.342 & 0.00657 / 23.75 / 0.674 & Quadratic, $\lambda=1.0$ \\
 Poisson & 0.00082 / 31.25 / 0.785 & 0.00037 / 34.71 / 0.921 & Absolute, $\lambda=1.0$ \\
 JPEG & 0.00080 / 33.47 / 0.921 & 0.00070 / 34.12 / 0.930 & Absolute, $\lambda=1.0$ \\
@@ -170,7 +170,7 @@ JPEG & 0.00080 / 33.47 / 0.921 & 0.00070 / 34.12 / 0.930 & Absolute, $\lambda=1.
 \end{tabular}
 \end{table}
 
-\textbf{Interpretation.} The largest PSNR gains in this sample were for multiplicative, salt-and-pepper, and Gaussian noise. Since each setting was selected and scored on the same 30 images, these results are exploratory rather than unbiased estimates of test performance.
+\textbf{Interpretation.} The largest PSNR gains on the held-out images were for salt-and-pepper, Gaussian, and multiplicative noise. The prior and $\lambda$ were selected on calibration images, so the 30-image evaluation remains held out from that selection.
 
 Figure~\ref{fig:mrf-example} gives one example of the original, noisy, and MRF-reconstructed image.
 \begin{figure}[H]

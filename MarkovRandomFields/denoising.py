@@ -169,30 +169,62 @@ def main():
         writer.writerow(["noise", "estimated_parameters"])
         writer.writerows((k, repr(v)) for k, v in params.items())
 
+    calibration_names = [clean.name for clean, _ in calibration_pairs[NOISES[0]]]
     eval_names = [clean.name for clean, _ in test_pairs[NOISES[0]]]
-    rows = []
-    results = []
+    images = {
+        noise: {
+            name: (image(clean_path, args.size), image(noisy_path, args.size))
+            for clean_path, noisy_path in calibration_pairs[noise] + test_pairs[noise]
+            for name in [clean_path.name]
+        }
+        for noise in NOISES
+    }
+
+    tuning = []
+    selected = {}
     for noise in NOISES:
-        for name in eval_names:
-            clean_path = pairs[noise][0][0].with_name(name)
-            noisy_path = pairs[noise][0][1].with_name(name)
-            clean, noisy = image(clean_path, args.size), image(noisy_path, args.size)
+        print(f"Selecting prior and lambda on {args.calibration} calibration images: {noise}", flush=True)
+        candidates = []
+        for prior in PRIORS:
+            for strength in LAMBDAS:
+                scores = []
+                for name in calibration_names:
+                    clean, noisy = images[noise][name]
+                    estimate, _, _, _ = denoise(
+                        noisy, noise, params[noise], "matched", prior, strength, args.maxiter)
+                    scores.append(evaluate(clean, estimate))
+                candidates.append((prior, strength, scores))
+                tuning.append([noise, "matched", prior, strength, len(scores)] +
+                              [statistics.mean(s[key] for s in scores) for key in ("MSE", "PSNR", "SSIM")])
+        selected[noise] = max(candidates, key=lambda c: statistics.mean(s["PSNR"] for s in c[2]))[:2]
+
+    with (args.out / "tuning_summary.csv").open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["noise", "likelihood", "prior", "lambda", "n", "MSE_mean", "PSNR_mean", "SSIM_mean"])
+        writer.writerows(tuning)
+    with (args.out / "selected_settings.csv").open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["noise", "likelihood", "prior", "lambda", "calibration_PSNR_mean"])
+        for noise, (prior, strength) in selected.items():
+            row = next(r for r in tuning if r[0] == noise and r[2] == prior and r[3] == strength)
+            writer.writerow([noise, "matched", prior, strength, row[6]])
+
+    rows, results = [], []
+    for noise in NOISES:
+        prior, strength = selected[noise]
+        print(f"Evaluating selected {prior}, lambda={strength} on {len(eval_names)} test images: {noise}", flush=True)
+        for index, name in enumerate(eval_names):
+            clean, noisy = images[noise][name]
             base = evaluate(clean, noisy)
             results.append([noise, name, "observed", "noisy", "", base["MSE"], base["PSNR"], base["SSIM"], "", "", ""])
-            if name == eval_names[0]:
-                rows.append([(noise + " noisy", noisy)])
-            models = ["matched"] if noise == "gaussian" else ["matched", "gaussian"]
-            for likelihood_type in models:
-                for prior in PRIORS:
-                    for strength in LAMBDAS:
-                        estimate, converged, iterations, message = denoise(
-                            noisy, noise, params[noise], likelihood_type, prior, strength, args.maxiter)
-                        score = evaluate(clean, estimate)
-                        results.append([noise, name, likelihood_type, prior, strength,
-                                        score["MSE"], score["PSNR"], score["SSIM"],
-                                        converged, iterations, message])
-                        if name == eval_names[0] and likelihood_type == "matched" and strength == LAMBDAS[1]:
-                            rows[-1].append((f"{prior} {noise}", estimate))
+            estimate, converged, iterations, message = denoise(
+                noisy, noise, params[noise], "matched", prior, strength, args.maxiter)
+            score = evaluate(clean, estimate)
+            results.append([noise, name, "matched", prior, strength,
+                            score["MSE"], score["PSNR"], score["SSIM"],
+                            converged, iterations, message])
+            if index == 0:
+                rows.append([(noise + " noisy", noisy), (f"{prior} MAP", estimate)])
     with (args.out / "metrics.csv").open("w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["noise", "image", "likelihood", "prior", "lambda", "MSE", "PSNR", "SSIM",
@@ -200,9 +232,7 @@ def main():
         writer.writerows(results)
     summary = []
     groups = [(n, "observed", "noisy", "") for n in NOISES]
-    groups += [(n, like, prior, str(lam)) for n in NOISES
-               for like in (["matched"] if n == "gaussian" else ["matched", "gaussian"])
-               for prior in PRIORS for lam in LAMBDAS]
+    groups += [(n, "matched", selected[n][0], str(selected[n][1])) for n in NOISES]
     for noise, likelihood_type, prior, strength in groups:
         group = [r for r in results if r[0] == noise and r[2] == likelihood_type
                  and r[3] == prior and str(r[4]) == strength]
@@ -217,7 +247,7 @@ def main():
                          "SSIM_mean", "MSE_sd", "PSNR_sd", "SSIM_sd"])
         writer.writerows(summary)
     save_preview(rows, args.out / "reconstructions.png")
-    print(f"Processed {len(eval_names)} evaluation images; calibrate={args.calibration}; size={args.size}")
+    print(f"Processed {len(eval_names)} held-out images after tuning on {len(calibration_names)} calibration images; size={args.size}")
     print(f"Results: {args.out.resolve()}")
 
 

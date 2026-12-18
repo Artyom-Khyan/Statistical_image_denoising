@@ -1,0 +1,8 @@
+noise,likelihood,prior,lambda,calibration_PSNR_mean
+gaussian,matched,absolute,1.0,29.774209503266448
+salt_and_pepper,matched,quadratic,10.0,24.230446288977767
+speckle,matched,absolute,1.0,33.500966072305125
+quantization,matched,quadratic,0.1,27.433931731670267
+multiplicative,matched,quadratic,1.0,23.93604096679569
+poisson,matched,absolute,1.0,34.325654097731366
+jpeg,matched,absolute,1.0,33.016403947920125
