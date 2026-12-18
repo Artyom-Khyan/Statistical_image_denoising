@@ -54,7 +54,7 @@ python -c 'import kagglehub; print(kagglehub.dataset_download("goutham1208/multi
 python mle_implementation.py
 ```
 
-The results are saved in dataset/mle_results_280_20_seed42/: estimated_parameters.csv contains estimated noise parameters, per_image_metrics.csv contains test metrics, summary_metrics.csv contains aggregate results, split_manifest.csv records the calibration/test split, and reconstructions/ contains the denoised test images.
+The results are saved in `dataset/mle_results/`
 
 ## Method 3: Haar + BayesShrink
 
