@@ -682,159 +682,105 @@ resulting method is computationally efficient because most
 estimators have closed-form expressions and do not require
 iterative optimization over the complete image.
 
+```latex
 \subsection{Experiment and results}
 
-The method was evaluated on a dataset containing 300 paired
-clean and noisy images for each of seven noise categories:
-Gaussian, JPEG, multiplicative, Poisson, quantization,
-salt-and-pepper, and speckle. Each image has dimensions
-$512\times512$ and three color channels, with 8-bit intensity
-values.
+For each noise category, 280 image pairs were used for calibration
+and parameter estimation, while the remaining 20 images were used
+for denoising and evaluation.
 
-For each category, 280 image pairs were used for calibration
-and the remaining 20 pairs were reserved for testing. The
-split was generated deterministically using random seed 42,
-with a category-specific seed. Noise parameters were estimated
-only from the calibration pairs. The clean images in the test
-subset were not used for parameter estimation or reconstruction;
-they were used exclusively as references for evaluating the
-denoising results.
-
-All images were processed using a $3\times3$ local
-neighborhood. The same neighborhood size was used for all
-noise categories. The reconstructed images were compared
-with their corresponding clean references using Mean Squared
-Error (MSE), Peak Signal-to-Noise Ratio (PSNR), and
+We evaluate the reconstruction quality using three metrics:
+Mean Squared Error (MSE), Peak Signal-to-Noise Ratio (PSNR), and
 Structural Similarity Index (SSIM).
 
-The Mean Squared Error is defined as
+The MSE is defined as
 \[
-    \operatorname{MSE}(X,\hat X)
-    =
-    \frac{1}{N}\sum_{k=1}^{N}(X_k-\hat X_k)^2,
+\operatorname{MSE}(X,\hat X)
+=
+\frac{1}{3HW}
+\sum_{i=1}^{H}
+\sum_{j=1}^{W}
+\sum_{c=1}^{3}
+(X_{ijc}-\hat X_{ijc})^2.
 \]
-where $N$ is the total number of pixel-channel values.
-PSNR is calculated as
-\[
-    \operatorname{PSNR}(X,\hat X)
-    =
-    10\log_{10}
-    \left(
-    \frac{255^2}{\operatorname{MSE}(X,\hat X)}
-    \right).
-\]
-Higher PSNR values indicate lower pixel-wise reconstruction
-error. SSIM evaluates similarity in luminance, contrast,
-and local image structure, with higher values indicating
-greater structural similarity to the clean reference.
 
-Table~\ref{tab:mle-results} reports the average PSNR and
-SSIM over the 20 test images in each category. The gains
-are calculated as the denoised score minus the corresponding
-noisy-image score.
+Lower MSE indicates better reconstruction, whereas higher PSNR
+and SSIM values indicate better quality.
 
-\begin{table}[ht]
+\begin{table}[htbp]
 \centering
-\caption{Mean statistical denoising results over 20 test images
-for each noise category.}
-\label{tab:mle-results}
+\caption{Average denoising performance over the test images.}
+\label{tab:mle_results}
 \small
 \begin{tabular}{lrrrrrr}
-\toprule
-Noise type
-& Noisy PSNR
-& Denoised PSNR
-& Gain
-& Noisy SSIM
-& Denoised SSIM
-& Gain \\
-\midrule
+\hline
+\textbf{Noise} &
+\multicolumn{2}{c}{\textbf{MSE}} &
+\multicolumn{2}{c}{\textbf{PSNR (dB)}} &
+\multicolumn{2}{c}{\textbf{SSIM}} \\
+\cline{2-7}
+& Noisy & Denoised
+& Noisy & Denoised
+& Noisy & Denoised \\
+\hline
 Gaussian
-& 23.41 & 27.45 & +4.04
-& 0.4064 & 0.6578 & +0.2514 \\
+& 297.68 & 129.69
+& 23.41 & 27.45
+& 0.4064 & 0.6578 \\
 
 JPEG
-& 31.18 & 28.99 & -2.19
-& 0.9013 & 0.8648 & -0.0365 \\
+& 62.43 & 129.70
+& 31.18 & 28.99
+& 0.9013 & 0.8648 \\
 
 Multiplicative
-& 15.77 & 20.45 & +4.68
-& 0.2683 & 0.4848 & +0.2165 \\
+& 1832.90 & 670.51
+& 15.77 & 20.45
+& 0.2683 & 0.4848 \\
 
 Poisson
-& 30.66 & 32.02 & +1.36
-& 0.7484 & 0.8789 & +0.1305 \\
+& 60.28 & 58.83
+& 30.66 & 32.02
+& 0.7484 & 0.8789 \\
 
 Quantization
-& 23.46 & 27.48 & +4.02
-& 0.7895 & 0.8119 & +0.0224 \\
+& 294.92 & 143.20
+& 23.46 & 27.48
+& 0.7895 & 0.8119 \\
 
 Salt-and-pepper
-& 15.93 & 19.99 & +4.05
-& 0.3919 & 0.6657 & +0.2738 \\
+& 1805.24 & 916.65
+& 15.93 & 19.99
+& 0.3919 & 0.6657 \\
 
 Speckle
-& 28.74 & 29.20 & +0.45
-& 0.7255 & 0.8163 & +0.0909 \\
-\bottomrule
+& 93.94 & 113.34
+& 28.74 & 29.20
+& 0.7255 & 0.8163 \\
+\hline
 \end{tabular}
 \end{table}
 
-The results show that the proposed statistical estimators
-improve both PSNR and SSIM for six of the seven noise
-categories. The largest PSNR improvement is observed for
-multiplicative noise, with a gain of approximately $4.68$ dB.
-Gaussian, quantization, and salt-and-pepper noise also show
-substantial improvements of approximately $4$ dB.
+The results show that the effectiveness of the method depends on the
+noise distribution. Gaussian, multiplicative, Poisson, quantization,
+and salt-and-pepper noise show improvements across all three metrics.
+The largest PSNR improvement is obtained for multiplicative noise
+(4.68 dB).
 
-For Poisson noise, the local maximum likelihood estimator
-increases the average PSNR from $30.66$ dB to $32.02$ dB,
-corresponding to an improvement of approximately $1.36$ dB.
-SSIM also increases from $0.7484$ to $0.8789$. Although the
-calibration diagnostics indicated underdispersion relative to
-the ordinary Poisson model, the local Poisson estimator
-provides a positive reconstruction improvement on the test
-images.
+For JPEG noise, all three metrics indicate degraded reconstruction
+quality. This is consistent with the limitations of the additive
+Gaussian approximation, which does not adequately capture the
+structured artifacts introduced by JPEG compression.
 
-The speckle category shows a smaller PSNR improvement of
-approximately $0.45$ dB, while SSIM increases from $0.7255$
-to $0.8163$. This indicates that the reconstruction improves
-structural similarity, although its effect on pixel-wise error
-is relatively limited.
+For speckle noise, PSNR and SSIM improve, while average MSE increases.
+This illustrates that the metrics capture different aspects of
+reconstruction quality and that averaging per-image metrics can
+produce different trends.
 
-JPEG is the only category for which both PSNR and SSIM
-decrease. Its average PSNR changes from $31.18$ dB to
-$28.99$ dB, while SSIM decreases from $0.9013$ to $0.8648$.
-This result demonstrates a limitation of using local averaging
-for structured compression artifacts. The Gaussian approximation
-does not capture the block-based and transform-related structure
-of JPEG errors, and local averaging can remove image details
-without effectively correcting these artifacts.
-
-The method has several limitations. First, the local-constant
-assumption treats neighboring pixels as having approximately
-the same clean intensity. This is not always valid near image
-edges or textured regions, where averaging may blur important
-details. Second, some of the selected probability models are
-approximations. In particular, the JPEG model is an additive
-Gaussian approximation, and the quantization model uses an
-empirical affine relationship rather than an exact quantization
-probability distribution. The multiplicative model can also
-be affected by clipping at the intensity boundaries.
-
-Finally, the ordinary Poisson model assumes that the conditional
-mean and variance are equal, while the empirical calibration
-diagnostics indicated a lower variance. Its positive test
-performance should therefore be interpreted as evidence that
-the resulting estimator is useful for this dataset, not as
-proof that the observed noise follows an exact Poisson
-distribution.
-
-Overall, the experiment demonstrates that likelihood-based
-local estimators can provide a simple and effective approach
-to several image noise types. Their performance depends on
-the suitability of the assumed probability model and on
-the validity of the local-constant assumption.
+Overall, the results demonstrate that local maximum-likelihood
+estimators can provide effective denoising for several noise
+distributions, although their performance strongly depends on the
+adequacy of the assumed statistical model.
 ```
 
 
