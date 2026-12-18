@@ -8,9 +8,9 @@ Three team members compare statistical image-denoising methods using the same pa
 src/
   dataset.py       Dataset pairing, image loading, and fixed 270/30 split
   evaluation.py    Shared MSE, PSNR, and SSIM
-method1/           MRF/MAP implementation and its results/
+MarkovRandomFields/ MRF/MAP implementation and its results/
 method2/           Reserved for the second method
-method3/           Reserved for the third method
+method3/           Haar + BayesShrink implementation and its results
 statistical_methods_image_denoising.tex
 ```
 
@@ -41,4 +41,18 @@ python -c 'import kagglehub; print(kagglehub.dataset_download("goutham1208/multi
 python -m MarkovRandomFields.denoising
 ```
 
-The results are saved in `method1/results/`. Add the other two implementations and their results to `method2/` and `method3/`, importing the shared dataset and evaluation functions from `src/`.
+The results are saved in `MarkovRandomFields/results/`.
+
+## Method 3: Haar + BayesShrink
+
+Method 3 uses Haar wavelets with BayesShrink soft thresholding. It selects a decomposition level separately for each noise type using the 270 calibration pairs, then reports results on the 30 held-out test pairs.
+
+From the project root:
+
+```bash
+python -m pip install numpy pillow scikit-image matplotlib kagglehub
+python -c 'import kagglehub; print(kagglehub.dataset_download("goutham1208/multi-noises-for-image-denoising"))'
+python -m method3.run_dataset
+```
+
+The results are saved in `method3/results/`: `calibration.csv` records the level selection, `metrics.csv` contains per-image test metrics, `summary.csv` contains aggregate metrics, and `table.tex` is the LaTeX summary table. `denoised.png` shows an example Gaussian-noise test image before and after denoising. To use a dataset stored elsewhere, pass its root with `--data DATASET_ROOT`.
