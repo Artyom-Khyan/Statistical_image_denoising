@@ -185,531 +185,254 @@ Figure~\ref{fig:mrf-example} gives one example of the original, noisy, and MRF-r
 
 \subsection{Method}
 
-We investigate a statistical approach to image denoising based on
-Maximum Likelihood Estimation (MLE). The main idea is to describe
-each corruption process using a probability distribution and
-estimate the unknown clean pixel intensities from the observed
-noisy image. Unlike the MAP method, which introduces a spatial
-prior over the entire image, this approach estimates each pixel
-using the likelihood of observations in its local neighborhood.
-
+We approach image denoising as a statistical estimation problem.
 Let $X$ denote the unknown clean image and $Y$ the observed noisy
-image. For a pixel at position $i$, let $x_i$ be its unknown clean
-intensity and $y_i$ its observed intensity. In our implementation,
-images are represented using three color channels, with each
-channel having 8-bit intensity values in the range $[0,255]$.
-The statistical model is written as
-\[
-    Y_i\mid X_i=x_i
-    \sim p(y_i\mid x_i;\theta),
-\]
-where $p(y_i\mid x_i;\theta)$ is the conditional probability
-distribution describing the noise and $\theta$ represents its
-unknown parameters.
+image. We assume that the observed pixel intensities are generated
+according to a noise model whose parameters are estimated from
+calibration image pairs.
 
-The parameters of the noise distributions are estimated using
-paired clean and noisy images from a calibration subset. Since
-the clean image is available for these pairs, the noise parameters
-can be estimated by comparing corresponding pixel values.
-For example, additive noise parameters can be estimated from
-the differences between clean and noisy intensities, while
-multiplicative noise parameters can be estimated from their ratios.
+For a given noisy image, our objective is to estimate the original
+pixel intensities by maximizing the likelihood of the observations.
+Under a local-constant assumption, neighboring pixels are considered
+to have approximately the same underlying intensity. This allows us
+to estimate each pixel using a small local neighborhood.
 
-For a collection of conditionally independent observations, the
-likelihood is
-\[
-    L(\theta;x,y)
-    =
-    \prod_i p(y_i\mid x_i;\theta).
-\]
-It is more convenient to maximize the logarithm of this expression:
-\[
-    \ell(\theta;x,y)
-    =
-    \sum_i\log p(y_i\mid x_i;\theta).
-\]
-The maximum likelihood estimate is the parameter value that
-maximizes this log-likelihood.
-
-After estimating the noise parameters from the calibration data,
-we reconstruct the clean test images. A single noisy observation
-does not generally provide enough information to estimate its
-underlying clean intensity reliably. Therefore, we use a local
-neighborhood around each pixel.
-
-Let $\mathcal{N}(i)$ denote the neighborhood centered at pixel
-$i$. In our experiment, it is a $3\times3$ window. We assume
-that the clean intensity is approximately constant within this
-small region:
-\[
-    x_j\approx x_i,\qquad j\in\mathcal{N}(i).
-\]
-Under the conditional independence assumption, the local
-likelihood is
-\[
-    L_i(x_i;\hat{\theta})
-    =
-    \prod_{j\in\mathcal{N}(i)}
-    p(y_j\mid x_i;\hat{\theta}),
-\]
-where $\hat{\theta}$ denotes the estimated noise parameters.
-
-The reconstructed intensity is obtained by maximizing the
-local log-likelihood:
-\[
-    \boxed{
-    \hat{x}_i
-    =
-    \underset{x_i\in[0,255]}{\operatorname{argmax}}
-    \sum_{j\in\mathcal{N}(i)}
-    \log p(y_j\mid x_i;\hat{\theta})
-    }.
-\]
-Thus, the reconstruction rule depends on the assumed noise
-distribution. Different noise mechanisms lead to different
-likelihood functions and, consequently, different estimators.
-
-The same procedure is applied independently to the three color
-channels. The local neighborhood provides multiple observations
-for estimating each pixel, while the local-constant assumption
-makes the computation efficient. However, it does not explicitly
-model spatial dependencies between different neighborhoods or
-preserve image edges through a spatial prior.
+Unlike the MAP approach, our method does not introduce an explicit
+spatial prior. Instead, reconstruction is based on the likelihood
+function and the corresponding maximum likelihood estimator (MLE).
 
 \subsection{Noise likelihoods}
 
-The likelihood describes how a noisy observation is generated
-from a given clean intensity. We consider seven noise categories
-and select a statistical model for each one. Some distributions
-represent idealized noise mechanisms, while others are practical
-approximations to the observed corruption process.
+We consider seven noise categories and use a statistical model
+appropriate for each type of corruption.
 
-\paragraph{Gaussian noise.}
-For additive Gaussian noise, the observation is modeled as
-\[
-    Y_i\mid x_i
-    \sim\mathcal{N}(x_i,\sigma^2),
-\]
-or equivalently,
-\[
-    Y_i=x_i+\varepsilon_i,
-    \qquad
-    \varepsilon_i\sim\mathcal{N}(0,\sigma^2).
-\]
-Here, $\sigma^2$ is the noise variance. Assuming conditional
-independence, the negative log-likelihood, up to an additive
-constant, is
-\[
-    L_{\mathrm{G}}(x;y)
-    =
-    \frac{1}{2\sigma^2}
-    \sum_i(y_i-x_i)^2.
-\]
-For a local neighborhood, maximizing the likelihood is equivalent
-to minimizing the sum of squared differences. The resulting
-maximum likelihood estimate is the local arithmetic mean:
-\[
-    \boxed{
-    \hat{x}_i
-    =
-    \frac{1}{|\mathcal{N}(i)|}
-    \sum_{j\in\mathcal{N}(i)}y_j
-    }.
-\]
+\textbf{Gaussian noise.}
+We assume an additive Gaussian noise model:
 
-\paragraph{JPEG compression noise.}
-JPEG compression involves block-based transform coding and
-quantization, so its errors are not generally independent
-Gaussian observations. Nevertheless, as a practical approximation,
-we model the difference between the clean and compressed
-intensities as additive Gaussian noise:
-\[
-    Y_i\mid x_i
-    \approx\mathcal{N}(x_i,\sigma_{\mathrm{JPEG}}^2).
-\]
-This gives the approximate negative log-likelihood
-\[
-    L_{\mathrm{JPEG}}(x;y)
-    =
-    \frac{1}{2\sigma_{\mathrm{JPEG}}^2}
-    \sum_i(y_i-x_i)^2.
-\]
-Under this approximation, the local MLE is also the arithmetic
-mean of the observations. The model is computationally simple,
-but it does not explicitly describe the spatially structured
-artifacts produced by JPEG compression.
+\begin{equation}
+Y = X + \varepsilon,
+\qquad
+\varepsilon \sim \mathcal{N}(0,\sigma^2).
+\end{equation}
 
-\paragraph{Multiplicative noise.}
-For multiplicative noise, the observed intensity is modeled as
-\[
-    Y_i=X_iN_i,
-\]
-where $N_i$ is a random multiplicative factor. We use the
-approximation
-\[
-    N_i\sim\mathcal{N}(\mu,\sigma_m^2),
-\]
-which implies
-\[
-    Y_i\mid x_i
-    \sim\mathcal{N}(\mu x_i,\sigma_m^2x_i^2).
-\]
-The parameter $\mu$ describes the mean multiplicative factor,
-while $\sigma_m^2$ describes its variance. The corresponding
-negative log-likelihood is
-\[
-    L_{\mathrm{M}}(x;y)
-    =
-    \sum_i
-    \left[
-        \log x_i+
-        \frac{(y_i-\mu x_i)^2}
-        {2\sigma_m^2x_i^2}
-    \right]+C,
-\]
-where $C$ contains terms independent of $x_i$.
+Consequently, the conditional distribution of an observed pixel is
 
-Unlike additive Gaussian noise, the variance in this model
-depends on the unknown clean intensity. Consequently, the
-local maximum likelihood estimator is not generally the
-arithmetic mean. Its explicit expression is derived in the
-parameter estimation and reconstruction subsection.
+\begin{equation}
+Y \mid X=x \sim \mathcal{N}(x,\sigma^2).
+\end{equation}
 
-\paragraph{Poisson noise.}
-For the Poisson category, we use the ordinary Poisson
-distribution:
-\[
-    Y_i\mid x_i\sim\operatorname{Poisson}(x_i),
-\]
+\textbf{JPEG noise.}
+JPEG compression artifacts are approximated using an additive
+Gaussian model:
+
+\begin{equation}
+Y \mid X=x \sim \mathcal{N}(x,\sigma^2).
+\end{equation}
+
+This approximation allows us to apply the same local estimation
+procedure as for Gaussian noise, although actual JPEG artifacts
+may exhibit spatial structure and correlation.
+
+\textbf{Multiplicative noise.}
+We model the observed intensity as
+
+\begin{equation}
+Y = XN,
+\qquad
+N \sim \mathcal{N}(\mu,\sigma^2).
+\end{equation}
+
+Therefore,
+
+\begin{equation}
+Y \mid X=x \sim
+\mathcal{N}(\mu x,\sigma^2x^2).
+\end{equation}
+
+\textbf{Poisson noise.}
+We use the ordinary Poisson model:
+
+\begin{equation}
+Y \mid X=x \sim \operatorname{Poisson}(x),
+\end{equation}
+
 with probability mass function
-\[
-    p(y_i\mid x_i)
-    =
-    \frac{e^{-x_i}x_i^{y_i}}{y_i!}.
-\]
-The conditional mean and variance are both equal to the
-parameter:
-\[
-    \mathbb{E}[Y_i\mid x_i]=x_i,
-    \qquad
-    \operatorname{Var}(Y_i\mid x_i)=x_i.
-\]
-Ignoring terms independent of $x_i$, the negative
-log-likelihood is
-\[
-    L_{\mathrm{P}}(x;y)
-    =
-    \sum_i\left(x_i-y_i\log x_i\right).
-\]
-The local maximum likelihood estimate is the arithmetic
-mean of the observations in the neighborhood.
 
-An important observation from our calibration diagnostics
-is that the empirical conditional variance in this category
-was approximately half the clean intensity over the examined
-range. Therefore, the observed data are underdispersed
-relative to the ordinary Poisson assumption. We nevertheless
-use the ordinary Poisson likelihood as a practical estimator
-and evaluate its reconstruction performance independently.
+\begin{equation}
+P(Y=y\mid X=x)
+=
+\frac{x^y e^{-x}}{y!}.
+\end{equation}
 
-\paragraph{Quantization noise.}
-For the quantization category, the calibration data exhibit
-an approximately affine relationship between clean and
-observed intensities. We represent this relationship using
-\[
-    Y_i\mid x_i
-    \approx\mathcal{N}(bx_i+d,\sigma_q^2),
-\]
-where $b$ is a scale parameter, $d$ is an offset, and
-$\sigma_q^2$ represents the residual variance.
+This model assumes that the conditional mean and variance are both
+equal to the underlying intensity.
 
-The corresponding negative log-likelihood is
-\[
-    L_{\mathrm{Q}}(x;y)
-    =
-    \frac{1}{2\sigma_q^2}
-    \sum_i(y_i-bx_i-d)^2.
-\]
-This model allows us to correct the systematic affine
-relationship between clean and observed intensities.
-It is an empirical approximation and does not explicitly
-represent the exact discrete probability distribution of
-a quantizer.
+\textbf{Quantization noise.}
+We use an empirical affine approximation:
 
-\paragraph{Salt-and-pepper noise.}
-Salt-and-pepper noise is characterized by impulse observations
-at the minimum and maximum intensity values. We represent
-the corruption process using a mixture model:
-\[
-    p(y_i\mid x_i)
-    =
-    p_0\delta_0(y_i)
-    +
-    p_{255}\delta_{255}(y_i)
-    +
-    (1-p_0-p_{255})p_{\mathrm{inlier}}(y_i\mid x_i),
-\]
-where $\delta_0$ and $\delta_{255}$ denote point masses at
-intensities $0$ and $255$, respectively. The parameters
-$p_0$ and $p_{255}$ represent the probabilities of the two
-impulse types, while $p_{\mathrm{inlier}}$ describes the
-non-impulse observations.
+\begin{equation}
+Y = aX+b+\varepsilon,
+\qquad
+\varepsilon \sim \mathcal{N}(0,\sigma^2).
+\end{equation}
 
-For reconstruction, observations equal to $0$ or $255$ are
-treated as possible impulses and excluded from the local
-average. The remaining observations are used to estimate
-the clean intensity. If no inlier observations remain in a
-neighborhood, a local median is used as a fallback. This is
-a practical impulse-removal rule motivated by the mixture
-model, rather than an explicit numerical maximization of
-the complete mixture likelihood.
+Here, $a$ and $b$ describe the estimated linear relationship between
+the clean and observed intensities.
 
-\paragraph{Speckle noise.}
-Speckle noise is modeled as multiplicative noise with a
-Gamma-distributed factor:
-\[
-    Y_i=X_iN_i,
-    \qquad
-    N_i\sim\operatorname{Gamma}(L,L),
-\]
-where the second parameter is the rate. Under this
-parameterization,
-\[
-    \mathbb{E}[N_i]=1,
-    \qquad
-    \operatorname{Var}(N_i)=\frac{1}{L}.
-\]
-The parameter $L$ controls the spread of the multiplicative
-factor. A larger value corresponds to lower relative
-variance.
+\textbf{Salt-and-pepper noise.}
+We consider a mixture model in which an observed pixel can either
+retain its underlying intensity or be replaced by one of the two
+extreme intensity values, $0$ and $255$.
 
-The conditional density for a positive clean intensity is
-\[
-    p(y_i\mid x_i)
-    =
-    \frac{L^L}{\Gamma(L)x_i^L}
-    y_i^{L-1}
-    \exp\left(-\frac{Ly_i}{x_i}\right),
-    \qquad y_i>0.
-\]
-The corresponding negative log-likelihood, up to terms
-independent of $x_i$, is
-\[
-    L_{\mathrm{S}}(x;y)
-    =
-    \sum_i
-    \left[
-        L\log x_i+\frac{Ly_i}{x_i}
-    \right].
-\]
-Maximizing the local likelihood gives the arithmetic mean
-as the local estimator of the clean intensity.
+The probabilities of impulse corruption are denoted by $p_0$ and
+$p_{255}$, respectively. The remaining probability corresponds to
+an uncorrupted observation.
+
+\textbf{Speckle noise.}
+We model speckle as multiplicative noise with a Gamma-distributed
+random factor:
+
+\begin{equation}
+Y = XN,
+\qquad
+N \sim \operatorname{Gamma}(L,L),
+\end{equation}
+
+where the second parameter denotes the rate. Under this
+parameterization, the multiplicative factor has mean $1$ and
+variance $1/L$.
 
 \subsection{Parameter estimation and local reconstruction}
 
-The noise parameters are estimated from the calibration subset
-of paired clean and noisy images. Let $x_k$ and $y_k$ denote
-corresponding clean and noisy pixel observations, and let $M$
-be the total number of calibration observations. The estimation
-procedure depends on the assumed noise distribution.
+The unknown noise parameters are estimated using 280 paired clean
+and noisy images for each noise category. The remaining 20 images
+are reserved for denoising and evaluation.
 
-For Gaussian noise, define the residual
-$e_k=y_k-x_k$. Under the zero-mean Gaussian assumption, the
-maximum likelihood estimate of the variance is
-\[
-    \hat{\sigma}^2
-    =
-    \frac{1}{M}\sum_{k=1}^{M}(y_k-x_k)^2.
-\]
-The same residual-based estimate is used for the JPEG
-approximation.
+For Gaussian and JPEG noise, we estimate the noise standard
+deviation using the residuals between paired images:
 
-For multiplicative noise, we estimate the distribution
-parameters using pixel ratios:
-\[
-    r_k=\frac{y_k}{x_k}.
-\]
-To avoid unstable ratios and the effect of clipping, only
-observations satisfying $x_k>20$ and $0<y_k<255$ are used.
-If $K$ valid ratios remain, the estimates are
-\[
-    \hat{\mu}
-    =
-    \frac{1}{K}\sum_{k=1}^{K}r_k,
-    \qquad
-    \hat{\sigma}_m^2
-    =
-    \frac{1}{K}\sum_{k=1}^{K}(r_k-\hat{\mu})^2.
-\]
+\begin{equation}
+\hat{\sigma}
+=
+\sqrt{
+\frac{1}{N}
+\sum_{i=1}^{N}(Y_i-X_i)^2
+}.
+\end{equation}
 
-For the quantization category, the affine parameters are
-estimated by least squares:
-\[
-    (\hat b,\hat d)
-    =
-    \underset{b,d}{\operatorname{argmin}}
-    \sum_{k=1}^{M}(y_k-bx_k-d)^2.
-\]
-The residual standard deviation is also calculated to
-describe the remaining deviations from the fitted affine
-relationship.
+For multiplicative noise, we estimate the parameters from the
+ratios $Y_i/X_i$, excluding pixels with clean intensity below
+or equal to 20 and observations at the intensity boundaries.
+The estimates are
 
-For salt-and-pepper noise, calibration pixels whose clean
-intensities are strictly between $0$ and $255$ are considered
-eligible. If $M_e$ is their total number, and $M_0$ and
-$M_{255}$ are the numbers of corresponding noisy observations
-equal to the two endpoints, the estimated impulse probabilities
-are
-\[
-    \hat p_0=\frac{M_0}{M_e},
-    \qquad
-    \hat p_{255}=\frac{M_{255}}{M_e}.
-\]
+\begin{equation}
+\hat{\mu} = \frac{1}{N_v}\sum_{i=1}^{N_v}\frac{Y_i}{X_i},
+\qquad
+\hat{\sigma}
+=
+\sqrt{
+\frac{1}{N_v}
+\sum_{i=1}^{N_v}
+\left(\frac{Y_i}{X_i}-\hat{\mu}\right)^2
+}.
+\end{equation}
 
-For speckle noise, the multiplicative ratios $r_k=y_k/x_k$
-are used to estimate the Gamma shape parameter. The maximum
-likelihood equation for the shape parameter is solved
-numerically:
-\[
-    \log L-\psi(L)
-    =
-    \log\bar r-
-    \frac{1}{K}\sum_{k=1}^{K}\log r_k,
-\]
-where $\bar r$ is the sample mean of the valid ratios and
-$\psi$ is the digamma function.
+For quantization noise, we estimate $a$ and $b$ using least squares
+over the calibration pixels:
 
-The ordinary Poisson reconstruction does not require an
-additional global parameter estimate in this implementation.
-Its local intensity is estimated directly from the noisy
-observations in each neighborhood.
+\begin{equation}
+(\hat a,\hat b)
+=
+\underset{a,b}{\arg\min}
+\sum_{i=1}^{N}(Y_i-aX_i-b)^2.
+\end{equation}
 
-The local estimators can be derived explicitly. For Gaussian
-and JPEG noise, the local log-likelihood is proportional to
-\[
-    -\frac{1}{2\sigma^2}
-    \sum_{j=1}^{m}(y_j-x)^2.
-\]
-Differentiating with respect to $x$ and setting the result
-to zero gives
-\[
-    \hat{x}=\frac{1}{m}\sum_{j=1}^{m}y_j.
-\]
-For ordinary Poisson observations, the local log-likelihood
-is
-\[
-    \ell(x)
-    =
-    -mx+\left(\sum_{j=1}^{m}y_j\right)\log x+C.
-\]
-Its derivative is
-\[
-    \frac{\partial\ell}{\partial x}
-    =
-    -m+\frac{\sum_{j=1}^{m}y_j}{x}.
-\]
-Consequently, the Poisson MLE is also
-\[
-    \hat{x}=\frac{1}{m}\sum_{j=1}^{m}y_j.
-\]
+The residual standard deviation is also estimated from this fit.
 
-For speckle noise, differentiating the local Gamma
-log-likelihood gives
-\[
-    -\frac{mL}{x}
-    +\frac{L}{x^2}\sum_{j=1}^{m}y_j=0,
-\]
-which again yields
-\[
-    \hat{x}=\frac{1}{m}\sum_{j=1}^{m}y_j.
-\]
+For salt-and-pepper noise, the probabilities of the two impulse
+values are estimated from the proportion of noisy observations
+equal to $0$ and $255$, considering only clean pixels whose
+intensities are strictly between these values.
 
-For multiplicative noise, define
-\[
-    S=\sum_{j=1}^{m}y_j,
-    \qquad
-    S_2=\sum_{j=1}^{m}y_j^2.
-\]
-Differentiating its local log-likelihood leads to
-\[
-    m\hat{\sigma}_m^2x^2+
-    \hat{\mu}Sx-S_2=0.
-\]
-The nonnegative solution is
-\[
-    \boxed{
-    \hat{x}
-    =
-    \frac{2S_2}
-    {\hat{\mu}S+
-    \sqrt{\hat{\mu}^2S^2+
-    4m\hat{\sigma}_m^2S_2}}
-    }.
-\]
+For speckle noise, we estimate the Gamma shape parameter $L$
+using the multiplicative ratios $R_i=Y_i/X_i$. The estimate
+satisfies
 
-For the affine quantization model, maximizing the local
-Gaussian likelihood gives
-\[
-    \boxed{
-    \hat{x}
-    =
-    \frac{\bar y-\hat d}{\hat b}
-    },
-    \qquad
-    \bar y=\frac{1}{m}\sum_{j=1}^{m}y_j.
-\]
-For salt-and-pepper noise, the implementation averages only
-the observations strictly between $0$ and $255$:
-\[
-    \boxed{
-    \hat{x}
-    =
-    \frac{
-    \sum_{j\in\mathcal{N}(i)}
-    y_j\mathbf{1}(0<y_j<255)
-    }{
-    \sum_{j\in\mathcal{N}(i)}
-    \mathbf{1}(0<y_j<255)
-    }
-    }.
-\]
-If the denominator is zero, the local median is used.
+\begin{equation}
+\log(\hat L)-\psi(\hat L)
+=
+\log(\bar R)
+-
+\frac{1}{N_v}\sum_{i=1}^{N_v}\log R_i,
+\end{equation}
 
-All reconstructed intensities are restricted to the valid
-range $[0,255]$. At image boundaries, the implementation
-uses reflected border handling for local filtering. The
-resulting method is computationally efficient because most
-estimators have closed-form expressions and do not require
-iterative optimization over the complete image.
+where $\psi$ denotes the digamma function and $\bar R$ is the
+sample mean of the ratios.
 
-```latex
+After parameter estimation, reconstruction is performed locally.
+For Gaussian and JPEG noise, maximizing the likelihood under the
+local-constant assumption gives the arithmetic mean:
+
+\begin{equation}
+\hat x_{\mathrm{MLE}}
+=
+\frac{1}{m}\sum_{j=1}^{m}y_j.
+\end{equation}
+
+The same local mean estimator is obtained for the ordinary
+Poisson model and the unit-mean Gamma multiplicative model used
+for speckle noise.
+
+For multiplicative Gaussian noise, maximizing the joint likelihood
+leads to the following equation:
+
+\begin{equation}
+m\hat{\sigma}^{2}\hat{x}^{2}
++
+\hat{\mu}S\hat{x}
+-
+S_2
+=0,
+\end{equation}
+
+where $S=\sum_{j=1}^{m}y_j$ and
+$S_2=\sum_{j=1}^{m}y_j^2$. We use its nonnegative solution:
+
+\begin{equation}
+\hat{x}_{\mathrm{MLE}}
+=
+\frac{2S_2}{
+\hat{\mu}S+
+\sqrt{\hat{\mu}^{2}S^{2}
++4m\hat{\sigma}^{2}S_2}
+}.
+\end{equation}
+
+For quantization noise, we first estimate the local mean of the
+observations and then apply the inverse affine transformation:
+
+\begin{equation}
+\hat{x}
+=
+\frac{\bar y_{\mathrm{local}}-\hat b}{\hat a}.
+\end{equation}
+
+For salt-and-pepper noise, we calculate the local mean using only
+observations strictly between $0$ and $255$. If a neighborhood
+contains no such observations, its median is used as a fallback.
+
+All reconstructed intensities are clipped to the interval
+$[0,255]$.
+
 \subsection{Experiment and results}
 
-For each noise category, 280 image pairs were used for calibration
-and parameter estimation, while the remaining 20 images were used
-for denoising and evaluation.
-
-We evaluate the reconstruction quality using three metrics:
-Mean Squared Error (MSE), Peak Signal-to-Noise Ratio (PSNR), and
-Structural Similarity Index (SSIM).
-
-The MSE is defined as
-\[
-\operatorname{MSE}(X,\hat X)
-=
-\frac{1}{3HW}
-\sum_{i=1}^{H}
-\sum_{j=1}^{W}
-\sum_{c=1}^{3}
-(X_{ijc}-\hat X_{ijc})^2.
-\]
-
-Lower MSE indicates better reconstruction, whereas higher PSNR
-and SSIM values indicate better quality.
+We evaluate the reconstruction quality using MSE, PSNR, and SSIM.
+The average results over the 20 test images for each noise category
+are presented in Table~\ref{tab:mle_results}.
 
 \begin{table}[htbp]
 \centering
-\caption{Average denoising performance over the test images.}
+\caption{Average denoising performance of the MLE-based method.}
 \label{tab:mle_results}
 \small
 \begin{tabular}{lrrrrrr}
@@ -761,28 +484,28 @@ Speckle
 \end{tabular}
 \end{table}
 
-The results show that the effectiveness of the method depends on the
-noise distribution. Gaussian, multiplicative, Poisson, quantization,
-and salt-and-pepper noise show improvements across all three metrics.
-The largest PSNR improvement is obtained for multiplicative noise
-(4.68 dB).
+The results indicate that the effectiveness of the method depends
+on the noise category. Gaussian, multiplicative, Poisson,
+quantization, and salt-and-pepper noise show improvements across
+all three metrics. The largest PSNR improvement is obtained for
+multiplicative noise, with an increase of approximately 4.68 dB.
 
 For JPEG noise, all three metrics indicate degraded reconstruction
 quality. This is consistent with the limitations of the additive
-Gaussian approximation, which does not adequately capture the
+Gaussian approximation, which does not adequately represent the
 structured artifacts introduced by JPEG compression.
 
-For speckle noise, PSNR and SSIM improve, while average MSE increases.
-This illustrates that the metrics capture different aspects of
-reconstruction quality and that averaging per-image metrics can
-produce different trends.
+For speckle noise, PSNR and SSIM improve, while average MSE
+increases. This difference results from averaging the individual
+image metrics: the average PSNR is not equivalent to the PSNR
+calculated from the average MSE.
 
 Overall, the results demonstrate that local maximum-likelihood
 estimators can provide effective denoising for several noise
-distributions, although their performance strongly depends on the
-adequacy of the assumed statistical model.
+categories. However, their performance depends strongly on the
+adequacy of the assumed statistical model and the corresponding
+reconstruction procedure.
 ```
-
 
 
 \section{Wavelet denoising with BayesShrink}
