@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\caption{Haar + BayesShrink (soft thresholding): mean MSE, PSNR (dB), and SSIM on the 30 held-out test images; $J$ chosen per noise type on the 270 calibration images.}
+\label{tab:method3}
+\begin{tabular}{lcccccccc}
+\hline
+ & & & \multicolumn{3}{c}{Noisy} & \multicolumn{3}{c}{Denoised} \\
+Noise & $J$ & $\hat{\sigma}$ & MSE & PSNR & SSIM & MSE & PSNR & SSIM \\
+\hline
+Gaussian & 4 & 0.066 & 0.004122 & 23.87 & 0.507 & 0.001525 & 29.24 & 0.809 \\
+Salt and pepper & 4 & 0.021 & 0.015861 & 18.05 & 0.412 & 0.015501 & 18.16 & 0.415 \\
+Speckle & 4 & 0.034 & 0.001221 & 30.27 & 0.757 & 0.000623 & 33.32 & 0.903 \\
+Quantization & 3 & 0.013 & 0.004513 & 23.71 & 0.862 & 0.004515 & 23.71 & 0.865 \\
+Multiplicative & 4 & 0.120 & 0.022682 & 17.51 & 0.342 & 0.008197 & 22.87 & 0.661 \\
+Poisson & 4 & 0.032 & 0.000824 & 31.25 & 0.785 & 0.000460 & 34.32 & 0.919 \\
+JPEG & 4 & 0.004 & 0.000795 & 33.47 & 0.921 & 0.000786 & 33.49 & 0.921 \\
+\hline
+\end{tabular}
+\end{table}

@@ -175,7 +175,7 @@ JPEG & 0.00080 / 33.47 / 0.921 & 0.00070 / 34.12 / 0.930 & Absolute, $\lambda=1.
 Figure~\ref{fig:mrf-example} gives one example of the original, noisy, and MRF-reconstructed image.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.72\textwidth]{denoised.png}
+    \includegraphics[width=0.72\textwidth]{MarkovRandomFields/results/denoised.png}
     \caption{One clean reference, its noisy observation, and the MRF MAP reconstruction.}
     \label{fig:mrf-example}
 \end{figure}
@@ -458,32 +458,38 @@ The noise-induced row difference is removed, while the main left--right contrast
 
 
 \subsection{Experiment and results}
-The setup follows the dataset and evaluation sections above. Images were processed in grayscale with a single procedure for all noise types: Haar wavelet, $J=3$, BayesShrink soft thresholding. Table~\ref{tab:results} reports mean PSNR and SSIM against the originals, together with the estimated noise level $\widehat\sigma$ (on the 0--255 intensity scale).
+The setup follows the dataset and evaluation sections above. Images were processed in grayscale using Haar wavelets and BayesShrink soft thresholding. For each noise type, the decomposition level was selected using the 270 calibration images, and the reported metrics are means over the 30 held-out test images. Table~\ref{tab:method3} reports MSE, PSNR, and SSIM for the noisy and denoised images, together with the estimated noise level $\widehat\sigma$ on the normalized 0--1 intensity scale.
 
 \begin{table}[H]
 \centering
-\caption{Mean PSNR (dB) and SSIM for each noise type (Haar, $J=3$, BayesShrink soft thresholding).}
-\label{tab:results}
-\begin{tabular}{lccccc}
+\caption{Haar + BayesShrink (soft thresholding): mean MSE, PSNR (dB), and SSIM on the 30 held-out test images; $J$ chosen per noise type on the 270 calibration images.}
+\label{tab:method3}
+\begin{tabular}{lcccccccc}
 \hline
- & & \multicolumn{2}{c}{Noisy} & \multicolumn{2}{c}{Denoised} \\
-Noise & $\hat{\sigma}$ & PSNR & SSIM & PSNR & SSIM \\
+ & & & \multicolumn{3}{c}{Noisy} & \multicolumn{3}{c}{Denoised} \\
+Noise & $J$ & $\hat{\sigma}$ & MSE & PSNR & SSIM & MSE & PSNR & SSIM \\
 \hline
-Gaussian & 16.54 & 23.38 & 0.435 & 28.14 & 0.709 \\
-Poisson & 7.52 & 30.55 & 0.753 & 33.07 & 0.866 \\
-Speckle & 7.70 & 29.19 & 0.728 & 31.35 & 0.825 \\
-Multiplicative & 27.78 & 16.68 & 0.316 & 20.46 & 0.496 \\
-Quantization & 2.30 & 23.51 & 0.789 & 23.52 & 0.791 \\
-JPEG & 0.61 & 32.00 & 0.899 & 32.01 & 0.899 \\
-Salt and pepper & 4.82 & 18.06 & 0.375 & 18.14 & 0.377 \\
+Gaussian & 4 & 0.066 & 0.004122 & 23.87 & 0.507 & 0.001525 & 29.24 & 0.809 \\
+Salt and pepper & 4 & 0.021 & 0.015861 & 18.05 & 0.412 & 0.015501 & 18.16 & 0.415 \\
+Speckle & 4 & 0.034 & 0.001221 & 30.27 & 0.757 & 0.000623 & 33.32 & 0.903 \\
+Quantization & 3 & 0.013 & 0.004513 & 23.71 & 0.862 & 0.004515 & 23.71 & 0.865 \\
+Multiplicative & 4 & 0.120 & 0.022682 & 17.51 & 0.342 & 0.008197 & 22.87 & 0.661 \\
+Poisson & 4 & 0.032 & 0.000824 & 31.25 & 0.785 & 0.000460 & 34.32 & 0.919 \\
+JPEG & 4 & 0.004 & 0.000795 & 33.47 & 0.921 & 0.000786 & 33.49 & 0.921 \\
 \hline
 \end{tabular}
 \end{table}
 
-The largest gain was for Gaussian noise, which matches the model assumed by BayesShrink: PSNR rose from 23.38 to 28.14~dB and SSIM from 0.435 to 0.709. Poisson, speckle and multiplicative noise also improved, although their noise depends on intensity and a single noise estimate only approximates it; multiplicative noise remained the hardest, at 20.46~dB. JPEG and quantization were almost unchanged because their estimated noise levels were small, giving little shrinkage. Salt-and-pepper noise also barely improved: it alters isolated pixels by large amounts, which the median-based estimate largely ignores and soft thresholding does not remove well.
+The largest PSNR gains were for multiplicative noise (5.36~dB), Gaussian noise (5.37~dB), speckle (3.05~dB), and Poisson noise (3.06~dB). Salt-and-pepper, quantization, and JPEG changed little. MSE decreased for all noise types except quantization, where it increased slightly; SSIM was nearly unchanged for salt-and-pepper, quantization, and JPEG.
 
 Overall, Haar BayesShrink works for random noise spread over the whole image, but not for compression, quantization or impulse distortions. Its main limitations are the assumption of additive white Gaussian noise, the weakening of edges by shrinkage, and the independent treatment of neighboring coefficients that describe the same edge.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{method3/results/denoised.png}
+\caption{Representative Gaussian-noise test image: original, noisy observation, and Haar BayesShrink denoising.}
+\label{fig:method3-denoised}
+\end{figure}
 
 \section{Conclusion}
 This project studies image denoising through three statistical approaches. Each method provides a different way to combine information from noisy observations with assumptions about clean images or noise. The final conclusion should summarize the main comparison, identify the method that worked best under the tested conditions, and state the limitations of the experiments.
@@ -501,3 +507,4 @@ This project studies image denoising through three statistical approaches. Each 
 \bibitem{dataset} Goutham1208. \emph{Multi Noises for Image Denoising}. Kaggle dataset. \url{https://www.kaggle.com/datasets/goutham1208/multi-noises-for-image-denoising}
 \end{thebibliography}
 \end{document}
+
